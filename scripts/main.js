@@ -2,7 +2,7 @@
  * swm-core — точка входа.
  * Модуль работает только в мирах системы SWADE: модули на сервере общие с другими мирами.
  */
-import { MODULE_ID } from "./const.js";
+import { MODULE_ID, VIEW } from "./const.js";
 import { SectorLayer } from "./sector/layer.js";
 import { isSectorScene } from "./sector/data.js";
 import * as gm from "./sector/gm.js";
@@ -69,9 +69,11 @@ Hooks.once("init", () => {
       reveal: wgm.revealPlace,
       hide: wgm.hidePlace,
       setTruth: wgm.setTruth,
-      /** Мастеру: «правда ⇄ вид игроков» на карте мира; без аргумента — переключить. */
-      playersView: on => canvas.swmWorld?.togglePlayersView(on)
+      /** То же, что api.playersView. */
+      playersView: on => setPlayersView(on)
     },
+    /** Мастеру: «вид игроков» на обеих картах — только то, что видят игроки. Без аргумента — переключить. */
+    playersView: on => setPlayersView(on),
     /** Окно маршрутов (порт макроса «Маршруты ближнего пояса»). */
     openRoutes: gm.openRoutesDialog,
     /** Убрать временную карту из тайлов и рисунков. По умолчанию только проверка: migrate({dryRun:false}). */
@@ -139,6 +141,19 @@ Hooks.on("swmSectorContext", s => gm.openSystemDialog(s));
 Hooks.on("swmWorldContext", p => wgm.openPlaceDialog(p));
 
 /* -------------------------------------------- */
+/*  Вид игроков (мастеру, обе карты)            */
+/* -------------------------------------------- */
+
+function setPlayersView(on) {
+  if (!game.user.isGM) return;
+  VIEW.playersView = on === undefined ? !VIEW.playersView : !!on;
+  ui.notifications.info(VIEW.playersView ? "Карты: вид игроков — только то, что видят игроки" : "Карты: вид мастера");
+  ui.controls?.render?.();
+  if (isSectorScene(canvas.scene)) canvas.swmSector?.redraw();
+  if (isWorldMapScene(canvas.scene)) canvas.swmWorld?.redraw();
+}
+
+/* -------------------------------------------- */
 /*  Кнопка мастера в панели сцены               */
 /* -------------------------------------------- */
 
@@ -157,13 +172,13 @@ Hooks.on("getSceneControlButtons", controls => {
   };
   const world = {
     name: "swmWorldView",
-    title: "Карта мира: правда ⇄ вид игроков",
+    title: "Вид игроков: только то, что видят игроки",
     icon: "fa-solid fa-eye",
     toggle: true,
-    active: !!canvas?.swmWorld?.playersView,
+    active: VIEW.playersView,
     order: 51,
-    visible: isWorldMapScene(canvas?.scene),
-    onChange: (event, active) => canvas.swmWorld?.togglePlayersView(active)
+    visible: isWorldMapScene(canvas?.scene) || isSectorScene(canvas?.scene),
+    onChange: (event, active) => { if (active !== VIEW.playersView) setPlayersView(active); }
   };
   if (Array.isArray(tokens.tools)) tokens.tools.push(tool, world);
   else { tokens.tools.swmRoutes = tool; tokens.tools.swmWorldView = world; }

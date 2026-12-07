@@ -12,6 +12,7 @@
 import { readPlaces, isWorldMapScene, meaning, iconKey, ICON_MEANING } from "./data.js";
 import { loadFonts, text, pill } from "../sector/layer.js";
 import { toNum, glowTexture, hexA } from "../sector/textures.js";
+import { VIEW } from "../const.js";
 
 /** Масштаб, ниже которого прячутся подписи мелких мест. */
 const LABEL_SCALE = 0.3;
@@ -45,9 +46,10 @@ export class WorldMapLayer extends foundry.canvas.layers.CanvasLayer {
     this.eventMode = "passive";
     this.interactiveChildren = true;
     this.enabled = false;
-    /** Мастеру: показывать вид игроков вместо правды. Живёт до перезагрузки страницы. */
-    this.playersView = false;
   }
+
+  /** Мастеру: показывать вид игроков вместо правды (общий режим обеих карт, см. VIEW). */
+  get playersView() { return VIEW.playersView; }
 
   static get layerOptions() {
     return foundry.utils.mergeObject(super.layerOptions, { name: "swmWorld", zIndex: 150 });
@@ -56,7 +58,7 @@ export class WorldMapLayer extends foundry.canvas.layers.CanvasLayer {
   /** Чьими глазами рисуем. */
   get view() {
     if (this.viewAs) return this.viewAs;
-    if (game.user.isGM) return this.playersView ? "players" : "gm";
+    if (game.user.isGM) return VIEW.playersView ? "players" : "gm";
     return game.user;
   }
 
@@ -116,14 +118,6 @@ export class WorldMapLayer extends foundry.canvas.layers.CanvasLayer {
     return this.draw();
   }
 
-  /** Мастеру: переключить «правда ⇄ вид игроков». Точка и масштаб остаются. */
-  togglePlayersView(on) {
-    if (!game.user.isGM) return;
-    this.playersView = on === undefined ? !this.playersView : !!on;
-    ui.notifications.info(this.playersView ? "Карта мира: вид игроков" : "Карта мира: вид мастера (правда)");
-    ui.controls?.render?.();
-    return this.redraw();
-  }
 
   toScene(x, y) {
     const c = this.cfg;

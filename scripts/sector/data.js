@@ -76,7 +76,9 @@ export function readSystems(user = game.user, scene = sectorScene()) {
     const f = j.flags?.world;
     if (!f?.sys || !Number.isFinite(Number(f.x)) || !Number.isFinite(Number(f.y))) continue;
     if ((f.map ?? null) !== map) continue; // журнал другой карты сектора
-    const canSee = user.isGM || j.testUserPermission(user, LIMITED());
+    // user — пользователь или "players": мастер смотрит, что видят игроки (видно хоть одному игроку)
+    const pv = user === "players", gm = !pv && user.isGM;
+    const canSee = pv ? visibleToPlayers(j) : gm || j.testUserPermission(user, LIMITED());
     if (!canSee) continue; // скрытое игроку не существует вовсе
     const cls = String(f.cls ?? "G");
     const st = String(f.st ?? "unknown");
@@ -93,8 +95,8 @@ export function readSystems(user = game.user, scene = sectorScene()) {
       lx: Number.isFinite(f.lx) ? f.lx : null,
       ly: Number.isFinite(f.ly) ? f.ly : null,
       al: f.al ?? null,
-      canOpen: user.isGM || j.testUserPermission(user, OBSERVER()) || j.testUserPermission(user, LIMITED()),
-      hiddenFromPlayers: user.isGM ? !visibleToPlayers(j) : false
+      canOpen: pv || gm || j.testUserPermission(user, OBSERVER()) || j.testUserPermission(user, LIMITED()),
+      hiddenFromPlayers: gm ? !visibleToPlayers(j) : false
     };
     const p = toScene(s.x, s.y);
     s.px = p.x; s.py = p.y;
@@ -166,7 +168,8 @@ export function readContracts(user = game.user) {
   for (const j of game.journal) {
     const c = j.flags?.world?.contract;
     if (!c || typeof c !== "object") continue;
-    if (!user.isGM && !j.testUserPermission(user, LIMITED())) continue;
+    const pv = user === "players", gm = !pv && user.isGM;
+    if (pv ? !visibleToPlayers(j) : !gm && !j.testUserPermission(user, LIMITED())) continue;
     const status = String(c.status ?? "open");
     out.push({
       journal: j,
@@ -179,7 +182,7 @@ export function readContracts(user = game.user) {
       threat: Math.max(0, Math.min(5, Number(c.threat) || 0)),
       kind: c.kind ? String(c.kind) : "",
       summary: c.summary ? String(c.summary) : "",
-      hiddenFromPlayers: user.isGM ? !visibleToPlayers(j) : false
+      hiddenFromPlayers: gm ? !visibleToPlayers(j) : false
     });
   }
   return out;

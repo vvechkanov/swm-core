@@ -14,7 +14,7 @@ import {
   readContracts, isActiveContract, contractLine
 } from "./data.js";
 import { glowTexture, rayTexture, zoneTexture, darkTexture, scanlineTexture, sweepTexture, toNum, hexA } from "./textures.js";
-import { MODULE_ID } from "../const.js";
+import { MODULE_ID, VIEW } from "../const.js";
 import { createNebula, nebulaSupported } from "./nebula.js";
 
 /** Масштаб сцены → «зум» map.html (там ~30 px на св. год, здесь 100). */
@@ -117,13 +117,15 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     try { this.animate = game.settings.get(MODULE_ID, "animate"); } catch (e) { this.animate = true; }
 
     applyGrid(canvas.scene);
-    this.systems = readSystems(this.viewAs ?? game.user, canvas.scene);
+    // мастер в «виде игроков» видит то, что видит хоть один игрок
+    this.view = this.viewAs ?? (game.user.isGM && VIEW.playersView ? "players" : game.user);
+    this.systems = readSystems(this.view, canvas.scene);
     this.byId = new Map(this.systems.map(s => [s.id, s]));
     this.routes = readRoutes(canvas.scene, this.systems);
     this.home = this.systems.find(s => s.home) ?? null;
     // заказы: только открытые и взятые, у видимой системы
     this.contractsBySys = new Map();
-    for (const c of readContracts(this.viewAs ?? game.user)) {
+    for (const c of readContracts(this.view)) {
       if (!isActiveContract(c) || !c.sys || !this.byId.has(c.sys)) continue;
       if (!this.contractsBySys.has(c.sys)) this.contractsBySys.set(c.sys, []);
       this.contractsBySys.get(c.sys).push(c);
@@ -550,6 +552,12 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     const t2 = text(GRID.subtitle, { size: 12, spacing: 1.7, fill: "#7fa9cf" });
     t2.y = 20;
     title.addChild(t1, t2);
+    if (this.view === "players" || (this.viewAs && this.viewAs !== game.user)) {
+      const t3 = text(this.view === "players" ? "ВИД ИГРОКОВ" : `ГЛАЗАМИ: ${String(this.viewAs.name).toUpperCase()}`,
+        { size: 12, spacing: 1.7, fill: "#ffb36b" });
+      t3.y = 38;
+      title.addChild(t3);
+    }
     title.scale.set(k);
     title.position.set(X + m, Y + m);
     hud.addChild(title);
