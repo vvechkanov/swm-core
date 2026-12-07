@@ -4,22 +4,46 @@
  */
 
 /**
- * Сцена: 1 клетка = 1 св. год = 100 px. Ось y — вверх, как в map.html дизайнера
- * (экранная Y = cy − y·sc): система с y = +8 выше станции. Станция (0, 0) — в точке (14, 12) клеток.
+ * Сцена: 1 клетка = 1 св. год = 100 px. Ось y — вверх (на север): система с y = +8 выше станции.
+ * Станция (0, 0) — в точке (ox, oy) клеток. Значения по умолчанию — старая карта «Ближний пояс»
+ * (флаг сцены world.sector = true); у новой карты флаг — объект с полями px, ox, oy, map и подписями
+ * (см. sectorConfig). GRID обновляется при отрисовке сцены.
  */
-export const GRID = { px: 100, ox: 14, oy: 12 };
+const LEGACY = { px: 100, ox: 14, oy: 12, map: null, title: "БЛИЖНИЙ ПОЯС", subtitle: "ЛОЦИЯ · КАРТА СЕКТОРА",
+  core: "К ЯДРУ ИМПЕРИИ · ПО КАТАПУЛЬТЕ", coreDir: "left" };
+export const GRID = { ...LEGACY };
+
+/**
+ * Настройки карты сектора из флага сцены world.sector:
+ *  - true — старая карта (журналы без флага world.map);
+ *  - { map, px, ox, oy, title, subtitle, core, coreDir } — карта, к которой относятся журналы с world.map = map.
+ */
+export function sectorConfig(scene) {
+  const f = scene?.getFlag?.("world", "sector");
+  if (!f) return null;
+  if (f === true) return { ...LEGACY };
+  return { ...LEGACY, ...f, px: Number(f.px) || 100, ox: Number(f.ox ?? LEGACY.ox), oy: Number(f.oy ?? LEGACY.oy), map: f.map ?? null };
+}
+
+export function applyGrid(scene) {
+  const c = sectorConfig(scene);
+  if (c) Object.assign(GRID, c);
+  return c;
+}
 
 /** Рекомендованный предел (дальность сенсоров) и абсолютный предел прыжка, св. лет. */
 export const RANGE = 10;
 export const LIMIT = 15;
 
 export const COLORS = {
-  H: "#ffb36b", K: "#ffb36b", M: "#ff7a5c", G: "#fff0c2", F: "#cfe6ff", BD: "#c56bff", Q: "#6f86a6"
+  H: "#ffb36b", K: "#ffb36b", M: "#ff7a5c", G: "#fff0c2", F: "#cfe6ff", A: "#e8f0ff", WD: "#dfe8ff", KIII: "#ff9f43",
+  BD: "#c56bff", Q: "#6f86a6"
 };
 
 export const CLASS_NAMES = {
   H: "станция", K: "оранжевый карлик", M: "красный карлик", G: "жёлтая звезда",
-  F: "бело-голубая звезда", BD: "коричневый карлик", Q: "неизвестно"
+  F: "бело-голубая звезда", A: "белая звезда", WD: "белый карлик", KIII: "оранжевый гигант",
+  BD: "неопознанная масса", Q: "неизвестно"
 };
 
 export const STATUS_NAMES = {
@@ -45,11 +69,13 @@ export function visibleToPlayers(journal) {
  * Все системы из журналов, которые видит пользователь (по умолчанию — текущий).
  * Другой пользователь — для проверки «глазами игрока» (см. api.previewAs).
  */
-export function readSystems(user = game.user) {
+export function readSystems(user = game.user, scene = sectorScene()) {
   const out = [];
+  const map = sectorConfig(scene)?.map ?? null;
   for (const j of game.journal) {
     const f = j.flags?.world;
     if (!f?.sys || !Number.isFinite(Number(f.x)) || !Number.isFinite(Number(f.y))) continue;
+    if ((f.map ?? null) !== map) continue; // журнал другой карты сектора
     const canSee = user.isGM || j.testUserPermission(user, LIMITED());
     if (!canSee) continue; // скрытое игроку не существует вовсе
     const cls = String(f.cls ?? "G");
@@ -96,14 +122,16 @@ export function readRoutes(scene, systems) {
 
 export const sameRoute = (r, a, b) => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a);
 
-/** Сцена-карта сектора: текущая, если это она, иначе первая с флагом. */
+/** Сцена-карта сектора: текущая, если это она, иначе новая (флаг-объект), иначе любая с флагом. */
 export function sectorScene() {
   if (isSectorScene(canvas?.scene)) return canvas.scene;
-  return game.scenes.find(s => isSectorScene(s)) ?? null;
+  return game.scenes.find(s => typeof s.getFlag("world", "sector") === "object")
+    ?? game.scenes.find(s => isSectorScene(s)) ?? null;
 }
 
-export function journalBySys(sys) {
-  return game.journal.find(j => j.getFlag("world", "sys") === sys) ?? null;
+export function journalBySys(sys, scene = sectorScene()) {
+  const map = sectorConfig(scene)?.map ?? null;
+  return game.journal.find(j => j.getFlag("world", "sys") === sys && (j.flags.world.map ?? null) === map) ?? null;
 }
 
 export function zoneOf(d) {

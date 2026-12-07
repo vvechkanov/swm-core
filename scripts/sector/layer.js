@@ -10,7 +10,7 @@
  * подписи, таблички и наведение — в самом слое (группа interface, над токенами).
  */
 import {
-  GRID, RANGE, COLORS, readSystems, readRoutes, isSectorScene, dist, zoneOf,
+  GRID, RANGE, COLORS, readSystems, readRoutes, isSectorScene, applyGrid, dist, zoneOf,
   readContracts, isActiveContract, contractLine
 } from "./data.js";
 import { glowTexture, rayTexture, zoneTexture, darkTexture, scanlineTexture, sweepTexture, toNum, hexA } from "./textures.js";
@@ -39,7 +39,7 @@ export async function loadFonts() {
   try { await Promise.all(specs.map(f => document.fonts.load(f, "АЯ az 09"))); } catch (e) { /* шрифты не критичны */ }
 }
 
-function text(str, { family = "Onest", weight = "500", size = 11, fill = "#e6f4ff", spacing = 0, align = "left", shadow = true } = {}) {
+export function text(str, { family = "Onest", weight = "500", size = 11, fill = "#e6f4ff", spacing = 0, align = "left", shadow = true } = {}) {
   const PT = foundry.canvas.containers.PreciseText ?? PIXI.Text;
   const style = new PIXI.TextStyle({
     fontFamily: [family, "Onest", "Segoe UI", "sans-serif"],
@@ -62,7 +62,7 @@ function text(str, { family = "Onest", weight = "500", size = 11, fill = "#e6f4f
 }
 
 /** Табличка-«таблетка»: строки текста в скруглённой рамке. Центр — в (0,0). */
-function pill(lines, { border = "rgba(111,214,255,.5)", radius = 9, padX = 7, padY = 3 } = {}) {
+export function pill(lines, { border = "rgba(111,214,255,.5)", radius = 9, padX = 7, padY = 3 } = {}) {
   const c = new PIXI.Container();
   const texts = lines.map(l => text(l.text, { size: 11, weight: "500", fill: "#e6f6ff", shadow: false, ...l }));
   let w = 0, h = 0;
@@ -116,7 +116,8 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     this._scale = null;
     try { this.animate = game.settings.get(MODULE_ID, "animate"); } catch (e) { this.animate = true; }
 
-    this.systems = readSystems(this.viewAs ?? game.user);
+    applyGrid(canvas.scene);
+    this.systems = readSystems(this.viewAs ?? game.user, canvas.scene);
     this.byId = new Map(this.systems.map(s => [s.id, s]));
     this.routes = readRoutes(canvas.scene, this.systems);
     this.home = this.systems.find(s => s.home) ?? null;
@@ -252,6 +253,19 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     dark.position.set(this.home.px, this.home.py);
     dark.width = dark.height = 2 * 2.6 * R;
     this.zoneLayer.addChild(zone, dark);
+    // сцена больше затемнения (сектор 100×100): за кругом 2,1 R — ровная тень до краёв сцены, без квадрата
+    const d = canvas.dimensions;
+    const far = Math.max(this.home.px - d.sceneX, d.sceneX + d.sceneWidth - this.home.px,
+      this.home.py - d.sceneY, d.sceneY + d.sceneHeight - this.home.py);
+    if (far > 2.6 * R) {
+      const hx = this.home.px, hy = this.home.py, rr = 2.1 * R;
+      const mask = new PIXI.Graphics().beginFill(0xffffff).drawCircle(hx, hy, rr).endFill();
+      dark.mask = mask;
+      const rest = new PIXI.Graphics();
+      rest.beginFill(0x010206, 0.78).drawRect(d.sceneX, d.sceneY, d.sceneWidth, d.sceneHeight);
+      rest.beginHole().drawCircle(hx, hy, rr).endHole().endFill();
+      this.zoneLayer.addChild(mask, rest);
+    }
   }
 
   _buildRings() {
@@ -313,6 +327,8 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
       v.scale.set(zz * u);
       const lab = s.label;
       if (lab) {
+        // на общем плане большой карты — только подписи у станции, остальные при приближении или наведении
+        lab.visible = this._labelVisible(s);
         const k = Math.max(1, zz * 0.9) * u;
         lab.position.set(s.px + lab.ox * k, s.py + lab.oy * k);
         lab.scale.set(u);
@@ -350,6 +366,12 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
   }
 
   _starRadius(s) { return (2.2 + s.g * 1.1) * (s.trap ? 1.5 : 1); }
+
+  /** Подпись видна: станция, ближние системы, достаточно крупный масштаб или наведение. */
+  _labelVisible(s) {
+    if (s.home || this.hover === s || (this._scale ?? 1) >= 0.3) return true;
+    return !this.home || dist(this.home, s) <= 12;
+  }
 
   _buildStars() {
     for (const s of this.systems) {
@@ -520,24 +542,25 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     const d = canvas.dimensions;
     const W = d.sceneWidth, H = d.sceneHeight, X = d.sceneX, Y = d.sceneY;
     const hud = this.hudLayer;
-    const k = HUDK, m = 24 * k;
+    // на большой сцене (сектор 100×100 св. лет) надписи крупнее, иначе их не видно на общем плане
+    const k = HUDK * Math.max(1, Math.min(W, H) / 2800), m = 24 * k;
 
     const title = new PIXI.Container();
-    const t1 = text("БЛИЖНИЙ ПОЯС", { family: "Unbounded", weight: "500", size: 13, spacing: 2.6, fill: "#f2f9ff" });
-    const t2 = text("ЛОЦИЯ · КАРТА СЕКТОРА", { size: 12, spacing: 1.7, fill: "#7fa9cf" });
+    const t1 = text(GRID.title, { family: "Unbounded", weight: "500", size: 13, spacing: 2.6, fill: "#f2f9ff" });
+    const t2 = text(GRID.subtitle, { size: 12, spacing: 1.7, fill: "#7fa9cf" });
     t2.y = 20;
     title.addChild(t1, t2);
     title.scale.set(k);
     title.position.set(X + m, Y + m);
     hud.addChild(title);
 
-    if (this.home) {
+    if (this.home && GRID.core) {
       const core = new PIXI.Container();
       const arrow = text("◀", { size: 12, fill: "#9fc3e4" });
       arrow.anchor.set(0, 0.5);
       const line = new PIXI.Graphics();
       for (let i = 0; i < 34; i++) line.lineStyle({ width: 1, color: CYAN, alpha: 1 - i / 34 }).moveTo(18 + i, 0).lineTo(19 + i, 0);
-      const lab = text("К ЯДРУ ИМПЕРИИ · ПО КАТАПУЛЬТЕ", { size: 12, spacing: 1.7, fill: "#9fc3e4" });
+      const lab = text(GRID.core, { size: 12, spacing: 1.7, fill: "#9fc3e4" });
       lab.anchor.set(0, 0.5);
       lab.x = 60;
       core.addChild(arrow, line, lab);
@@ -576,13 +599,14 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     leg.position.set(X + m, Y + H - m);
     hud.addChild(leg);
 
-    // шкала 5 св. лет — честные 500 px сцены
-    const L5 = 5 * GRID.px;
+    // шкала 5 (на большой сцене — 10) св. лет — честные пиксели сцены
+    const LY = Math.min(W, H) > 6000 ? 10 : 5;
+    const L5 = LY * GRID.px;
     const bar = new PIXI.Graphics();
     bar.lineStyle({ width: 1 * k, color: 0x9fc3e4, alpha: 0.7 });
     const bx = X + W - m - L5, by = Y + H - m;
     bar.moveTo(bx, by - 4 * k).lineTo(bx, by).lineTo(bx + L5, by).lineTo(bx + L5, by - 4 * k);
-    const bl = text("5 св. лет", { size: 11, fill: "#9fc3e4" });
+    const bl = text(`${LY} св. лет`, { size: 11, fill: "#9fc3e4" });
     bl.anchor.set(0.5, 1);
     bl.scale.set(k);
     bl.position.set(bx + L5 / 2, by - 8 * k);
@@ -735,7 +759,10 @@ export class SectorLayer extends foundry.canvas.layers.CanvasLayer {
     if (this.hover === s) return;
     if (this.hover?.reticle) this.hover.reticle.visible = false;
     if (this.hover?.label?.main) this.hover.label.main.style.fill = this.hover.label.baseFill ?? this.hover.label.main.style.fill;
+    const prev = this.hover;
     this.hover = s;
+    if (prev?.label) prev.label.visible = this._labelVisible(prev);
+    if (s?.label) s.label.visible = true;
     this.hoverLayer.removeChildren().forEach(c => c.destroy({ children: true }));
     this.hoverLine = null;
     if (!s) return;

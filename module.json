@@ -1,7 +1,7 @@
 {
   "id": "swm-core",
   "title": "Space West Marches — ядро",
-  "description": "Тема в стиле вики «Ближний пояс» и живая карта сектора для мира Space West Marches (SWADE). В мирах других систем ничего не делает.",
+  "description": "Тема «Лоция», живая карта мира и карта сектора станции для мира Space West Marches (SWADE). В мирах других систем ничего не делает.",
   "version": "0.0.0",
   "authors": [{ "name": "Vladimir Vechkanov", "url": "https://github.com/vvechkanov" }],
   "compatibility": { "minimum": "14", "verified": "14.368" },

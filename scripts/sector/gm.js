@@ -2,7 +2,7 @@
  * Управление картой сектора (только мастер): маршруты, открытие систем игрокам, миграция.
  * Всё меняется через документы (флаг сцены и права журналов), слой у всех перерисуется сам по хукам.
  */
-import { sectorScene, journalBySys, readSystems, sameRoute, visibleToPlayers, dist } from "./data.js";
+import { sectorScene, sectorConfig, journalBySys, readSystems, sameRoute, visibleToPlayers, dist } from "./data.js";
 
 const DialogV2 = () => foundry.applications.api.DialogV2;
 
@@ -21,7 +21,7 @@ function requireScene() {
 }
 
 const allSystems = () => game.journal
-  .filter(j => j.getFlag("world", "sys"))
+  .filter(j => j.getFlag("world", "sys") && (j.flags.world.map ?? null) === (sectorConfig(sectorScene())?.map ?? null))
   .map(j => ({ id: String(j.getFlag("world", "sys")), name: j.name, journal: j, x: Number(j.flags.world.x), y: Number(j.flags.world.y) }));
 
 const esc = s => foundry.utils.escapeHTML ? foundry.utils.escapeHTML(String(s)) : String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -100,7 +100,7 @@ export async function openRoutesDialog() {
     return `<li>${esc(A?.name ?? a)} — ${esc(B?.name ?? b)}${d}</li>`;
   }).join("") || "<li>нет</li>";
   const res = await DialogV2().wait({
-    window: { title: "Маршруты ближнего пояса", icon: "fa-solid fa-route" },
+    window: { title: "Маршруты сектора", icon: "fa-solid fa-route" },
     classes: ["swm-dialog"],
     content: `<p><b>Разведанные маршруты</b></p><ul class="swm-route-list">${list}</ul>
       <div class="form-group"><label>От</label><select name="a">${opts}</select></div>

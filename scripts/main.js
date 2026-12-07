@@ -6,6 +6,9 @@ import { MODULE_ID } from "./const.js";
 import { SectorLayer } from "./sector/layer.js";
 import { isSectorScene } from "./sector/data.js";
 import * as gm from "./sector/gm.js";
+import { WorldMapLayer } from "./world/layer.js";
+import { isWorldMapScene } from "./world/data.js";
+import * as wgm from "./world/gm.js";
 import { registerJournalHooks } from "./theme/journal.js";
 
 export { MODULE_ID };
@@ -46,6 +49,7 @@ Hooks.once("init", () => {
   });
 
   CONFIG.Canvas.layers.swmSector = { layerClass: SectorLayer, group: "interface" };
+  CONFIG.Canvas.layers.swmWorld = { layerClass: WorldMapLayer, group: "interface" };
 
   const module = game.modules.get(MODULE_ID);
   module.api = {
@@ -59,7 +63,15 @@ Hooks.once("init", () => {
     /** Скрыть систему от игроков. */
     hide: gm.hide,
     /** Перерисовать карту у себя. У остальных она перерисуется сама при изменении данных. */
-    redraw: () => canvas.swmSector?.redraw(),
+    redraw: () => { canvas.swmSector?.redraw(); canvas.swmWorld?.redraw(); },
+    /** Карта мира: открыть место игрокам, скрыть, показать игрокам правду (id места из флага world.place). */
+    world: {
+      reveal: wgm.revealPlace,
+      hide: wgm.hidePlace,
+      setTruth: wgm.setTruth,
+      /** Мастеру: «правда ⇄ вид игроков» на карте мира; без аргумента — переключить. */
+      playersView: on => canvas.swmWorld?.togglePlayersView(on)
+    },
     /** Окно маршрутов (порт макроса «Маршруты ближнего пояса»). */
     openRoutes: gm.openRoutesDialog,
     /** Убрать временную карту из тайлов и рисунков. По умолчанию только проверка: migrate({dryRun:false}). */
@@ -69,11 +81,11 @@ Hooks.once("init", () => {
      * Меняет только картинку у мастера, документы не трогает.
      */
     previewAs: (user) => {
-      const layer = canvas.swmSector;
-      if (!layer || !game.user.isGM) return;
-      layer.viewAs = user ? (game.users.get(user) ?? game.users.getName(user) ?? null) : null;
-      if (user && !layer.viewAs) ui.notifications.warn(`Нет пользователя «${user}».`);
-      return layer.redraw();
+      if (!game.user.isGM) return;
+      const u = user ? (game.users.get(user) ?? game.users.getName(user) ?? null) : null;
+      if (user && !u) return ui.notifications.warn(`Нет пользователя «${user}».`);
+      for (const layer of [canvas.swmSector, canvas.swmWorld]) if (layer) layer.viewAs = u;
+      canvas.swmSector?.redraw(); canvas.swmWorld?.redraw();
     }
   };
 });
@@ -94,11 +106,14 @@ function applyTheme(on) {
 /* -------------------------------------------- */
 
 const scheduleRedraw = foundry.utils.debounce(() => {
-  if (canvas.ready && isSectorScene(canvas.scene)) canvas.swmSector?.redraw();
+  if (!canvas.ready) return;
+  if (isSectorScene(canvas.scene)) canvas.swmSector?.redraw();
+  if (isWorldMapScene(canvas.scene)) canvas.swmWorld?.redraw();
 }, 150);
 
-const isSystemJournal = (doc, changes) => !!(doc?.flags?.world?.sys || doc?.flags?.world?.contract
-  || changes?.flags?.world?.sys !== undefined || changes?.flags?.world?.contract !== undefined);
+const isSystemJournal = (doc, changes) => !!(doc?.flags?.world?.sys || doc?.flags?.world?.contract || doc?.flags?.world?.place
+  || changes?.flags?.world?.sys !== undefined || changes?.flags?.world?.contract !== undefined
+  || changes?.flags?.world?.place !== undefined);
 
 Hooks.on("createJournalEntry", doc => { if (active() && isSystemJournal(doc)) scheduleRedraw(); });
 Hooks.on("deleteJournalEntry", doc => { if (active() && isSystemJournal(doc)) scheduleRedraw(); });
@@ -121,6 +136,7 @@ Hooks.on("controlToken", () => {
 });
 
 Hooks.on("swmSectorContext", s => gm.openSystemDialog(s));
+Hooks.on("swmWorldContext", p => wgm.openPlaceDialog(p));
 
 /* -------------------------------------------- */
 /*  Кнопка мастера в панели сцены               */
@@ -132,15 +148,25 @@ Hooks.on("getSceneControlButtons", controls => {
   if (!tokens) return;
   const tool = {
     name: "swmRoutes",
-    title: "Маршруты ближнего пояса",
+    title: "Маршруты сектора",
     icon: "fa-solid fa-route",
     button: true,
     order: 50,
     visible: isSectorScene(canvas?.scene),
     onChange: () => gm.openRoutesDialog()
   };
-  if (Array.isArray(tokens.tools)) tokens.tools.push(tool);
-  else tokens.tools.swmRoutes = tool;
+  const world = {
+    name: "swmWorldView",
+    title: "Карта мира: правда ⇄ вид игроков",
+    icon: "fa-solid fa-eye",
+    toggle: true,
+    active: !!canvas?.swmWorld?.playersView,
+    order: 51,
+    visible: isWorldMapScene(canvas?.scene),
+    onChange: (event, active) => canvas.swmWorld?.togglePlayersView(active)
+  };
+  if (Array.isArray(tokens.tools)) tokens.tools.push(tool, world);
+  else { tokens.tools.swmRoutes = tool; tokens.tools.swmWorldView = world; }
 });
 
 // панель сцены пересобирается при смене сцены — кнопка видна только на карте сектора

@@ -4,7 +4,7 @@
  * Строится по флагам world.* журнала. В списке соседей — только системы, которые видит пользователь.
  */
 import {
-  readSystems, dist, RANGE, COLORS, CLASS_NAMES, STATUS_NAMES, sectorScene, sameRoute,
+  readSystems, dist, RANGE, COLORS, CLASS_NAMES, STATUS_NAMES, sectorScene, sectorConfig, sameRoute,
   readContracts, isActiveContract, contractLine
 } from "../sector/data.js";
 import { hexA } from "../sector/textures.js";
@@ -27,13 +27,15 @@ function cardPage(journal) {
 
 function buildCard(journal) {
   const f = journal.flags?.world;
-  const systems = readSystems();
+  // сцена той карты сектора, к которой относится журнал (world.map), иначе текущая
+  const map = f?.map ?? null;
+  const scene = game.scenes.find(sc => (sectorConfig(sc)?.map ?? undefined) === map) ?? sectorScene();
+  const systems = readSystems(game.user, scene);
   const s = systems.find(x => x.journal === journal);
   if (!s) return null;
   const home = systems.find(x => x.home) ?? null;
   const col = COLORS[s.cls] ?? COLORS.G;
   const d = home && !s.home ? dist(home, s) : null;
-  const scene = sectorScene();
   const routes = scene?.getFlag("world", "routes") ?? [];
 
   const tags = [];
