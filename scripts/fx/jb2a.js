@@ -66,8 +66,10 @@ const pick = f => Array.isArray(f) ? f[Math.random() * f.length | 0] : f;
  * @param {number} o.size      ширина и высота кадра, в пикселях сцены
  * @param {number} [o.duration]  мс; дольше ролика — ролик повторяется
  * @param {boolean} [o.below]    под токенами
+ * @param {string} [o.name]      имя, чтобы потом снять ролик (endVid)
+ * @param {boolean} [o.persist]  играть, пока не снимут (только у себя, в сцену не сохраняется)
  */
-export function vid(file, { x, y, size, duration = 0, fadeIn = 0, fadeOut = 0, below = false, opacity = 1, rotate = null, rate = 1, delay = 0 } = {}) {
+export function vid(file, { x, y, size, duration = 0, fadeIn = 0, fadeOut = 0, below = false, opacity = 1, rotate = null, rate = 1, delay = 0, name = null, persist = false } = {}) {
   if (!root) return false;
   try {
     const seq = new Sequence({ moduleName: MODULE_ID, softFail: true });
@@ -84,10 +86,17 @@ export function vid(file, { x, y, size, duration = 0, fadeIn = 0, fadeOut = 0, b
     if (rotate === null) e.randomRotation(); else if (rotate) e.rotate(rotate);
     if (rate !== 1) e.playbackRate(rate);
     if (delay) e.delay(delay);
+    if (name) e.name(name);
+    if (persist) e.persist();
     seq.play();
     return true;
   } catch (err) {
     console.warn(`${MODULE_ID} | JB2A:`, err);
     return false;
   }
+}
+
+/** Снять ролики с этим именем (с затуханием, если оно задано). */
+export function endVid(name) {
+  try { Sequencer.EffectManager.endEffects({ name }); } catch { /* нет Sequencer */ }
 }

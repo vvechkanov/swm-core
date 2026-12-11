@@ -11,6 +11,10 @@ import { isWorldMapScene } from "./world/data.js";
 import * as wgm from "./world/gm.js";
 import { registerJournalHooks } from "./theme/journal.js";
 import { initFx } from "./fx/index.js";
+import { initFireMode } from "./swadetools.js";
+import { initPoses } from "./poses.js";
+import { initContact } from "./contact.js";
+import { initBases } from "./bases.js";
 
 export { MODULE_ID };
 
@@ -18,6 +22,9 @@ const active = () => game.system?.id === "swade";
 
 Hooks.once("init", () => {
   if (!active()) return;
+  initPoses();
+  initContact();
+  initBases();
 
   game.settings.register(MODULE_ID, "theme", {
     name: "SWM.Settings.Theme.Name",
@@ -100,6 +107,7 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   if (!active()) return;
   applyTheme(game.settings.get(MODULE_ID, "theme"));
+  initFireMode();
 });
 
 registerJournalHooks();

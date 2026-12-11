@@ -170,6 +170,150 @@ body.swm-theme .application:not(.swade-application) nav.sheet-tabs > [data-tab].
 }
 
 /* ------------------------------------------------------------------ */
+/*  Старые диалоги (AppV1): окно броска оружия swade-tools и другие.   */
+/*  Foundry всегда рисует их светлыми, на пергаменте.                  */
+/* ------------------------------------------------------------------ */
+body.swm-theme .window-app.dialog,
+body.swm-theme .window-app.dialog :is(button, input, select, textarea) {
+  --swm-ctl-bg: rgba(3, 9, 20, 0.7);
+  --swm-ctl-border: rgba(var(--swm-cyan-rgb), 0.22);
+  --input-background-color: var(--swm-ctl-bg);
+  --input-border-color: var(--swm-ctl-border);
+  --input-text-color: var(--swm-text);
+  --input-placeholder-color: #5f82a6;
+  --input-focus-outline-color: var(--swm-cyan);
+  --button-background-color: rgba(6, 14, 28, 0.7);
+  --button-border-color: rgba(var(--swm-cyan-rgb), 0.3);
+  --button-text-color: #cfeeff;
+  --button-hover-background-color: rgba(var(--swm-cyan-rgb), 0.14);
+  --button-hover-border-color: var(--swm-cyan);
+  --button-hover-text-color: #ffffff;
+  --button-focus-outline-color: var(--swm-cyan);
+  --color-underline-header: var(--swm-line-2);
+  --color-text-dark-primary: var(--swm-text);
+  --color-text-primary: var(--swm-text);
+}
+body.swm-theme .window-app.dialog {
+  color-scheme: dark;
+  border: 1px solid rgba(var(--swm-cyan-rgb), 0.22);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--swm-panel-top), var(--swm-panel-bottom));
+  box-shadow: 0 30px 80px -30px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+  color: var(--swm-text);
+}
+body.swm-theme .window-app.dialog > .window-header {
+  border-radius: 15px 15px 0 0;
+  border-bottom: 1px solid var(--swm-line);
+  background: linear-gradient(180deg, rgba(16, 38, 68, 0.96), rgba(8, 18, 36, 0.96));
+  color: var(--swm-hi);
+}
+body.swm-theme .window-app.dialog > .window-header .window-title {
+  font-family: var(--swm-head);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+body.swm-theme .window-app.dialog > .window-header .header-button {
+  color: var(--swm-sub);
+}
+body.swm-theme .window-app.dialog > .window-header .header-button:hover {
+  color: var(--swm-cyan);
+}
+body.swm-theme .window-app.dialog > .window-content {
+  background: none;
+  border-radius: 0 0 15px 15px;
+  color: var(--swm-text-2);
+  font-family: var(--swm-body);
+}
+body.swm-theme .window-app.dialog strong {
+  color: var(--swm-hi);
+  font-weight: 600;
+}
+body.swm-theme .window-app.dialog h3 {
+  font-family: var(--swm-head);
+  font-weight: 500;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--swm-sub);
+  border-bottom: 1px solid var(--swm-line);
+  padding-bottom: 4px;
+}
+body.swm-theme .window-app.dialog :is(input[type="text"], input[type="number"], select, textarea) {
+  background: var(--swm-ctl-bg);
+  border: 1px solid var(--swm-ctl-border);
+  border-radius: 8px;
+  color: var(--swm-text);
+}
+body.swm-theme .window-app.dialog :is(input[type="text"], input[type="number"], select, textarea):focus {
+  border-color: var(--swm-cyan);
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(var(--swm-cyan-rgb), 0.35);
+}
+body.swm-theme .window-app.dialog select option,
+body.swm-theme .window-app.dialog select optgroup {
+  background: var(--swm-cell);
+  color: var(--swm-text);
+}
+body.swm-theme .window-app.dialog input[type="checkbox"] {
+  --checkbox-checked-color: var(--swm-cyan);
+  --checkbox-background-color: var(--swm-ctl-bg);
+  --checkbox-checkmark-color: var(--swm-bg);
+  --checkbox-disabled-color: #2c4a6b;
+  accent-color: var(--swm-cyan);
+}
+body.swm-theme .window-app.dialog .dialog-buttons button {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--button-border-color);
+  border-radius: 10px;
+  background: var(--button-background-color);
+  color: var(--button-text-color);
+  font-family: var(--swm-body);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  box-shadow: none;
+}
+body.swm-theme .window-app.dialog .dialog-buttons button:hover,
+body.swm-theme .window-app.dialog .dialog-buttons button:focus-visible {
+  border-color: var(--button-hover-border-color);
+  background: var(--button-hover-background-color);
+  color: var(--button-hover-text-color);
+  box-shadow: 0 0 12px rgba(var(--swm-cyan-rgb), 0.25);
+}
+body.swm-theme .window-app.dialog .dialog-buttons button i {
+  color: var(--swm-cyan);
+}
+body.swm-theme .window-app.dialog .window-resizable-handle {
+  background: none;
+  border: none;
+  color: var(--swm-sub);
+}
+
+/* окно броска оружия swade-tools: кнопки «+ / −» у модификатора, подсказки */
+body.swm-theme .window-app.dialog .swadetools-number-controls-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 4px;
+}
+body.swm-theme .window-app.dialog .swadetools-number-controls-wrapper button {
+  border: 1px solid var(--swm-ctl-border);
+  border-radius: 5px;
+  background: rgba(var(--swm-cyan-rgb), 0.1);
+  color: var(--swm-cyan-2);
+}
+body.swm-theme .window-app.dialog .swadetools-number-controls-wrapper button:hover {
+  border-color: var(--swm-cyan);
+  background: rgba(var(--swm-cyan-rgb), 0.25);
+  color: #ffffff;
+}
+body.swm-theme .window-app.dialog :is(.swadetools-hint, .swadetools-form-hint, .swadetools-situational-info) {
+  color: var(--swm-sub);
+}
+
+/* ------------------------------------------------------------------ */
 /*  Боковая панель                                                     */
 /* ------------------------------------------------------------------ */
 body.swm-theme #sidebar .sidebar-tab,
@@ -199,6 +343,10 @@ body.swm-theme .directory .folder > .folder-header {
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+/* у надписи в ядре свой размер 16px — без этого он перебивает размер заголовка */
+body.swm-theme .directory .folder > .folder-header .folder-name {
+  font-size: inherit;
 }
 body.swm-theme.theme-dark .directory .folder > .folder-header {
   border-color: var(--swm-line);
@@ -282,6 +430,92 @@ body.swm-theme #chat-message {
 body.swm-theme.theme-dark #chat-message {
   --background-color: rgba(3, 9, 20, 0.85);
   --border-color: var(--swm-line-2);
+}
+
+/* результаты бросков swade-tools: цели, кубы очереди, кнопки под броском */
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .chat-message {
+  --swm-st-raise: #d9a6ff;
+  --swm-st-hit: #8fffc0;
+  --swm-st-miss: #5f7f9f;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-pseudocard header h3,
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-pseudocard header h3 a {
+  color: var(--swm-hi);
+  font-family: var(--swm-head);
+  font-weight: 500;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-target-title,
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-situational-info {
+  color: var(--swm-sub);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-rof-wrap {
+  border: 1px solid var(--swm-line);
+  border-radius: 10px;
+  background: rgba(3, 9, 20, 0.55);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-rof-total {
+  color: var(--swm-hi);
+  font-family: var(--swm-head);
+  font-weight: 500;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-rof-disable {
+  background: rgba(3, 9, 20, 0.25);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-rof-disable .swadetools-rof-total {
+  color: #4a6a8c;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-targetwrap {
+  border: 1px solid var(--swm-line);
+  border-radius: 8px;
+  background: rgba(var(--swm-cyan-rgb), 0.05);
+  color: var(--swm-text-2);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-targetwrap:has(a:not([disabled])):hover {
+  border-color: rgba(var(--swm-cyan-rgb), 0.6);
+  background: rgba(var(--swm-cyan-rgb), 0.12);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-targetwrap.swadetools-damage-with-soak {
+  border: none;
+  background: none;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-targetwrap.swadetools-damage-with-soak :is(a.swadetools-chat-dmg-button, a.swadetools-chat-soak-button) {
+  border: 1px solid var(--swm-line);
+  border-radius: 8px;
+  background-color: rgba(var(--swm-cyan-rgb), 0.05);
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) :is(.swadetools-term-raise, .swadetools-rof-raise) { color: var(--swm-st-raise); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) :is(.swadetools-term-hit, .swadetools-rof-hit) { color: var(--swm-st-hit); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) :is(.swadetools-term-miss, .swadetools-term-none, .swadetools-bar),
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) :is(.swadetools-chat-dmg-button, .swadetools-chat-soak-button)[disabled],
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-rof-disable a.swadetools-rolldamage-style { color: var(--swm-st-miss); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-term-rof { color: var(--swm-text); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-term-shaken { color: var(--swm-warm); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-term-wounds { color: #ff8f8f; }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-chat-soak-button { color: #f0c96a; }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-situational-link { color: var(--swm-sub); }
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) button.swadetools-rollbutton {
+  border: 1px solid rgba(var(--swm-cyan-rgb), 0.3);
+  border-radius: 6px;
+  background-color: rgba(6, 14, 28, 0.85);
+  color: #cfeeff;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) button.swadetools-rollbutton:hover {
+  border-color: var(--swm-cyan);
+  background-color: rgba(var(--swm-cyan-rgb), 0.2);
+  color: #ffffff;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-criticalfailure {
+  border: 1px solid rgba(255, 143, 143, 0.6);
+  border-radius: 8px;
+  background: rgba(150, 20, 20, 0.35);
+  color: #ffd6d6;
+}
+:is(body.swm-theme.theme-dark, body.swm-theme .theme-dark) .swadetools-gmmodtotalnumber {
+  background: rgba(var(--swm-cyan-rgb), 0.2);
+  color: var(--swm-hi);
 }
 
 /* ------------------------------------------------------------------ */
@@ -548,3 +782,31 @@ body.swm-theme .inline-roll {
 .swm-dialog .swm-check:hover { background: rgba(111, 214, 255, 0.08); }
 .swm-dialog .swm-check em { font-style: normal; color: #7fa9cf; font-size: 13px; }
 .swm-dialog .swm-route-list { margin: 0 0 8px; padding-left: 18px; }
+
+/* ------------------------------------------------------------------ */
+/*  Позы токена (панель токена) — работают и без темы                  */
+/* ------------------------------------------------------------------ */
+#token-hud .palette.swm-poses.active { display: grid; }
+#token-hud .palette.swm-poses {
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  width: max-content;
+  padding: 6px;
+  background: rgba(8, 16, 28, 0.92);
+  border: 1px solid rgba(111, 214, 255, 0.35);
+  border-radius: 12px;
+}
+#token-hud .palette.swm-poses img.swm-pose {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid rgba(111, 214, 255, 0.18);
+  border-radius: 10px;
+  background: radial-gradient(circle, rgba(40, 60, 84, 0.9), rgba(12, 20, 32, 0.9));
+  object-fit: contain;
+  opacity: 0.75;
+  cursor: pointer;
+}
+#token-hud .palette.swm-poses img.swm-pose:hover { opacity: 1; border-color: rgba(111, 214, 255, 0.6); }
+#token-hud .palette.swm-poses img.swm-pose.active { opacity: 1; border-color: #6fd6ff; box-shadow: 0 0 8px rgba(111, 214, 255, 0.55); }

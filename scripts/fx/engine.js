@@ -10,7 +10,7 @@
  */
 import { envAt } from "./env.js";
 import { play } from "./audio.js";
-import { JB, jbOn, vid } from "./jb2a.js";
+import { JB, jbOn, vid, endVid } from "./jb2a.js";
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -79,7 +79,23 @@ function tween(o, k, to, d) {
 
 /* ---------- геометрия выстрела ---------- */
 
-const tgOf = (C, i) => C.tg.length ? C.tg[i % C.tg.length] : null;
+const tgOf = (C, i) => C.tg.length ? C.tg[C.ti?.[i] ?? i % C.tg.length] : null;
+/** Очередь по k целям: n/k выстрелов каждой, остаток — первой; лучшие кубы — первой цели, худшие — последней. */
+function spread(n, k) {
+  if (!k) return [];
+  const p = Math.floor(n / k), out = [];
+  for (let j = 0; j < k; j++) for (let c = j ? p : p + n % k; c > 0; c--) out.push(j);
+  return out;
+}
+/** Куда ведут ствол: к следующей цели очереди (для последней — дальше в ту же сторону). */
+function sweepSide(C, i, m, base) {
+  const j = C.ti?.[i];
+  if (j == null || C.tg.length < 2) return Math.random() < .5 ? -1 : 1;
+  const b = tokPos(C.tg[j + 1] ?? C.tg[j - 1]);
+  let d = Math.atan2(b.y - m.y, b.x - m.x) - base;
+  while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+  return (j + 1 < C.tg.length ? 1 : -1) * (d < 0 ? -1 : 1) || 1;
+}
 function ahead(C, cells = 8) {
   const s = tokPos(C.sh), a = Math.toRadians((C.sh.document.rotation ?? 0) + 90);
   return { x: s.x + Math.cos(a) * cs * cells, y: s.y + Math.sin(a) * cs * cells };
@@ -108,7 +124,7 @@ function aim(C, i = 0, dev = 0) {
   const hit = !!tok && C.hit(i), rT = tok ? radius(tok) : cs * .4;
   let off = (Math.random() - .5) * dev * cs;
   if (hit) off = Math.max(-rT * .5, Math.min(rT * .5, off));
-  else off = (rT + cs * rnd(.6, 1.4)) * (Math.random() < .5 ? -1 : 1);
+  else off = (rT + cs * rnd(.6, 1.4)) * sweepSide(C, i, m, base);
   const a = base + Math.atan2(off, d0);
   const L = hit ? Math.max(cs * .2, d0 - rT * .6) : limit(m.x, m.y, a, d0 + cs * rnd(3, 7));
   return { m, a, L, hit, tok: hit ? tok : null, ex: m.x + Math.cos(a) * L, ey: m.y + Math.sin(a) * L };
@@ -225,8 +241,9 @@ function pool(x, y, R, life) {
     d(c) { c.globalAlpha = .28 * Math.max(0, 1 - t / life) * rnd(.8, 1); sp(c, spr("#ff7a2a", 0), x, y, R * 2.2); }
   });
 }
-function smokeCloud(x, y, R = cs * 3) {
-  const air = AIR(x, y), life = air ? 16 : 1.4;
+/** Облако дыма на время. brief — короткое: следом появится дымовая завеса (lastingCloud). */
+function smokeCloud(x, y, R = cs * 3, { brief = false } = {}) {
+  const air = AIR(x, y), life = air ? (brief ? 4 : 16) : 1.4;
   CLOUDS.push({ x, y, R, until: T + life });
   if (air && jbOn()) {
     // облако — ролики JB2A: хлопок и клубы по всей площади, держатся life секунд
@@ -254,6 +271,53 @@ function smokeCloud(x, y, R = cs * 3) {
   });
 }
 const cloudOnLine = (x1, y1, x2, y2) => CLOUDS.some(c => segDist(c.x, c.y, x1, y1, x2, y2) < c.R * .8);
+/** Луч идёт через дым: облако на пути или регион со средой «дым» (проверка через клетку). */
+function smokeOnLine(x1, y1, x2, y2) {
+  if (cloudOnLine(x1, y1, x2, y2)) return true;
+  const n = Math.min(60, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / cs));
+  for (let i = 0; i <= n; i++) if (envAt(x1 + (x2 - x1) * i / (n || 1), y1 + (y2 - y1) * i / (n || 1)) === "smoke") return true;
+  return false;
+}
+
+/*
+ * Дымовая завеса: облако, которое держится, пока его не снимут (регион завесы удалили).
+ * Ролики JB2A крутятся по кругу; без них движок сам подбрасывает клубы дыма.
+ */
+const LASTING = new Map();
+function lastingCloud(id, x, y, R) {
+  endCloud(id);
+  const c = { id, x, y, R, until: Infinity };
+  LASTING.set(id, c);
+  CLOUDS.push(c);
+  if (jbOn()) {
+    // без задержек: отложенный ролик, не начавшийся к удалению завесы, остался бы висеть
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      const q = k / (n - 1) * TAU + rnd(-.3, .3), r = k ? R * rnd(.5, .62) : 0;
+      vid(JB.smokeLoop, { x: x + Math.cos(q) * r, y: y + Math.sin(q) * r, size: R * 2.1, fadeIn: 1500, fadeOut: 3500, opacity: .9, name: `swm-smoke-${id}`, persist: true });
+    }
+    return;
+  }
+  let acc = 0;
+  FX.push({
+    u(dt) {
+      if (LASTING.get(id) !== c) return false;
+      acc = Math.min(acc + dt * 22, 3);
+      while (acc >= 1) {
+        acc--; const q = Math.random() * TAU, r = Math.sqrt(Math.random()) * R * .85;
+        part({ k: "smoke", x: x + Math.cos(q) * r, y: y + Math.sin(q) * r, vx: Math.cos(q) * cs * .25, vy: Math.sin(q) * cs * .25, s: cs * rnd(.7, 1.1), gs: cs * .2, life: rnd(4, 5.5), col: "#8b9db0", a: .45, drag: .6 });
+      }
+      return true;
+    }
+  });
+}
+function endCloud(id) {
+  const c = LASTING.get(id);
+  if (!c) return;
+  LASTING.delete(id);
+  CLOUDS = CLOUDS.filter(o => o !== c);
+  endVid(`swm-smoke-${id}`);
+}
 /** Затемнение вокруг ЭМИ: свет на палубе мигает. */
 function dim(x, y, R, life) {
   let t = 0;
@@ -389,7 +453,7 @@ const FIRE = {
       if (B > 1) { const m = muzzle(C); play("laserHum", { x: m.x, y: m.y, src: C.sh }); }
       for (let i = 0; i < B; i++) at(i * (C.w.gap || 0), () => {
         const A = aim(C, i, .04), m = A.m, x = A.ex, y = A.ey;
-        const smoky = envAt(m.x, m.y) === "smoke" || envAt(x, y) === "smoke" || cloudOnLine(m.x, m.y, x, y), pw = smoky ? p * .5 : p;
+        const smoky = smokeOnLine(m.x, m.y, x, y), pw = smoky ? p * .5 : p;
         flash(m.x, m.y, cs * .28, "#c9f6ff", .06);
         play(B > 1 ? "laserClick" : "laserFire", { x: m.x, y: m.y, src: C.sh });
         if (smoky) {
@@ -569,7 +633,7 @@ function boom(C, wh, x, y) {
     if (air) { for (let i = 0; i < 30; i++) { const q = i / 30 * TAU + rnd(-.1, .1); part({ k: "smoke", x: x + Math.cos(q) * cs * .4, y: y + Math.sin(q) * cs * .4, vx: Math.cos(q) * cs * rnd(5, 8), vy: Math.sin(q) * cs * rnd(5, 8), s: cs * .3, gs: cs * .5, life: 2.4, col: "#6b6f76", a: .45, drag: 2.2 }); } part({ k: "ring", x, y, s: cs * .5, s2: cs * 4.5, life: .5, col: "#ffffff", a: .35, w: 5 }); }
     play("explosionBig", { x, y }); each(RB, (t, a) => hitTok(t, 2.4, a));
   }
-  else if (wh === "smoke") { flash(x, y, cs * .4, "#ffffff", .06); play("smokePop", { x, y }); smokeCloud(x, y, C.w.blastR || cs * 3); }
+  else if (wh === "smoke") { flash(x, y, cs * .4, "#ffffff", .06); play("smokePop", { x, y }); smokeCloud(x, y, C.w.blastR || cs * 3, { brief: !!C.w.screen }); }
   else if (wh === "flash") {
     flash(x, y, cs * 3, "#ffffff", .25); light(x, y, cs * 12, "#ffffff", .5, .9);
     if (air) part({ k: "ring", x, y, s: cs * .2, s2: cs * 2.5, life: .3, col: "#ffffff", a: .5, w: 3 });
@@ -621,7 +685,7 @@ export function fireAttack({ cfg, shooter, targets = [], hits = null, point = nu
   grid(); ensureOverlay();
   const tg = targets.filter(t => t && !t.destroyed && t !== shooter);
   const list = hits?.length ? hits : [tg.length > 0];
-  const C = { w: cfg, sh: shooter, tg, hits: list, n: list.length, pt: point, hit: i => !!list[i % list.length] };
+  const C = { w: cfg, sh: shooter, tg, hits: list, n: list.length, pt: point, hit: i => !!list[i % list.length], ti: spread(list.length, tg.length) };
   const k = cfg.k;
   if (NATIVE[k] || C.n < 2 || k === "melee" || k === "grenade") FIRE[k](C, 0);
   else for (let i = 0; i < C.n; i++) at(i * (GAP[k] || .15), () => FIRE[k](C, i));
@@ -782,6 +846,8 @@ function tick() {
 function reset() {
   for (const s of ANIM.values()) { const m = s.tok?.mesh; if (s.base && m && !m.destroyed) m.position.set(s.base.x, s.base.y); }
   P = []; FX = []; Q = []; CLOUDS = []; ANIM.clear();
+  for (const id of LASTING.keys()) endVid(`swm-smoke-${id}`);
+  LASTING.clear();
   if (OV.root && !OV.root.destroyed) { OV.root.parent?.removeChild(OV.root); OV.root.destroy({ children: true }); }
   OV.root = null;
 }
@@ -790,4 +856,9 @@ function state() {
   return { P: P.length, FX: FX.length, Q: Q.length, ANIM: ANIM.size, T, q: OV.q, root: !!OV.root && !OV.root.destroyed, canvas: OV.cN ? [OV.cN.width, OV.cN.height] : null, tex: OV.tN ? [OV.tN.width, OV.tN.height] : null };
 }
 
-export const engine = { tick, reset, setQuality, fireAttack, state, smokeCloud: (x, y) => { grid(); ensureOverlay(); smokeCloud(x, y); } };
+export const engine = {
+  tick, reset, setQuality, fireAttack, state,
+  smokeCloud: (x, y) => { grid(); ensureOverlay(); smokeCloud(x, y); },
+  lastingCloud: (id, x, y, R) => { grid(); ensureOverlay(); lastingCloud(id, x, y, R); },
+  endCloud
+};

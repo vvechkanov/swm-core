@@ -102,4 +102,6 @@ function injectScene(app, html) {
 export function registerEnvHooks(on) {
   on("renderRegionConfig", injectRegion);
   on("renderSceneConfig", injectScene);
+  // регион появился, сдвинулся или пропал — среда в точках могла измениться
+  for (const h of ["createRegion", "updateRegion", "deleteRegion", "updateScene"]) on(h, () => { cache = new Map(); });
 }
