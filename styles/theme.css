@@ -200,6 +200,10 @@ body.swm-theme .directory .folder > .folder-header {
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+/* у надписи в ядре свой размер 16px — без этого он перебивает размер заголовка */
+body.swm-theme .directory .folder > .folder-header .folder-name {
+  font-size: inherit;
+}
 body.swm-theme.theme-dark .directory .folder > .folder-header {
   border-color: var(--swm-line);
 }
