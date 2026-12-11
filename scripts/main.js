@@ -10,6 +10,7 @@ import { WorldMapLayer } from "./world/layer.js";
 import { isWorldMapScene } from "./world/data.js";
 import * as wgm from "./world/gm.js";
 import { registerJournalHooks } from "./theme/journal.js";
+import { initFx } from "./fx/index.js";
 
 export { MODULE_ID };
 
@@ -48,12 +49,16 @@ Hooks.once("init", () => {
     onChange: () => canvas.swmSector?.redraw()
   });
 
+  const fxApi = initFx();
+
   CONFIG.Canvas.layers.swmSector = { layerClass: SectorLayer, group: "interface" };
   CONFIG.Canvas.layers.swmWorld = { layerClass: WorldMapLayer, group: "interface" };
 
   const module = game.modules.get(MODULE_ID);
   module.api = {
     version: module.version,
+    /** Эффекты оружия: fire, presetFor, envAt, sound… (см. README). */
+    fx: fxApi,
     /** Добавить разведанный маршрут между системами (id из флага world.sys). */
     addRoute: gm.addRoute,
     /** Убрать маршрут. */

@@ -4,5 +4,16 @@
   "SWM.Settings.Animate.Name": "Animate sector map",
   "SWM.Settings.Animate.Hint": "Route lights, pulsing stars and rings. Turn off on slow machines.",
   "SWM.Settings.Nebula.Name": "Live nebula on the sector map",
-  "SWM.Settings.Nebula.Hint": "Animated nebula and twinkling stars behind the sector map. Turn off on slow machines to use the static picture."
+  "SWM.Settings.Nebula.Hint": "Animated nebula and twinkling stars behind the sector map. Turn off on slow machines to use the static picture.",
+  "SWM.Settings.Fx.Name": "Weapon effects",
+  "SWM.Settings.Fx.Hint": "Shots, hits and explosions on the map with sound, driven by attack rolls. This browser only.",
+  "SWM.Settings.FxVolume.Name": "Weapon volume",
+  "SWM.Settings.FxVolume.Hint": "On top of the core Environment volume slider.",
+  "SWM.Settings.FxQuality.Name": "Weapon effects quality",
+  "SWM.Settings.FxQuality.Hint": "Lower is faster on a weak computer.",
+  "SWM.Settings.FxQuality.High": "High",
+  "SWM.Settings.FxQuality.Medium": "Medium",
+  "SWM.Settings.FxQuality.Low": "Low",
+  "SWM.Settings.FxJB2A.Name": "JB2A videos for explosions, fire and smoke",
+  "SWM.Settings.FxJB2A.Hint": "Needs Sequencer and JB2A files on the server. Off or missing — the module draws explosions, fire and smoke itself."
 }

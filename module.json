@@ -9,6 +9,7 @@
     "systems": [{ "id": "swade", "type": "system" }]
   },
   "esmodules": ["scripts/main.js"],
+  "socket": true,
   "styles": ["styles/fonts.css", "styles/theme.css"],
   "languages": [
     { "lang": "ru", "name": "Русский", "path": "lang/ru.json" },

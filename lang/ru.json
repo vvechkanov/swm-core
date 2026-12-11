@@ -4,5 +4,16 @@
   "SWM.Settings.Animate.Name": "Анимация карты сектора",
   "SWM.Settings.Animate.Hint": "Огоньки на маршрутах, пульсация звёзд и колец. Выключите, если компьютер слабый.",
   "SWM.Settings.Nebula.Name": "Живая туманность на карте сектора",
-  "SWM.Settings.Nebula.Hint": "Фон карты — движущаяся туманность и мерцающие звёзды, как на вики. Выключите, если компьютер тормозит: останется неподвижная картинка."
+  "SWM.Settings.Nebula.Hint": "Фон карты — движущаяся туманность и мерцающие звёзды, как на вики. Выключите, если компьютер тормозит: останется неподвижная картинка.",
+  "SWM.Settings.Fx.Name": "Эффекты оружия",
+  "SWM.Settings.Fx.Hint": "Выстрелы, попадания и взрывы на карте со звуком — по броскам атаки. Только для этого браузера.",
+  "SWM.Settings.FxVolume.Name": "Громкость оружия",
+  "SWM.Settings.FxVolume.Hint": "Поверх общего ползунка «Окружение».",
+  "SWM.Settings.FxQuality.Name": "Качество эффектов оружия",
+  "SWM.Settings.FxQuality.Hint": "Ниже — быстрее на слабом компьютере.",
+  "SWM.Settings.FxQuality.High": "Высокое",
+  "SWM.Settings.FxQuality.Medium": "Среднее",
+  "SWM.Settings.FxQuality.Low": "Низкое",
+  "SWM.Settings.FxJB2A.Name": "Ролики JB2A для взрывов, огня и дыма",
+  "SWM.Settings.FxJB2A.Hint": "Нужны Sequencer и файлы JB2A на сервере. Выключено или их нет — взрывы, огонь и дым рисуются самим модулем."
 }
