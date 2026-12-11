@@ -810,3 +810,13 @@ body.swm-theme .inline-roll {
 }
 #token-hud .palette.swm-poses img.swm-pose:hover { opacity: 1; border-color: rgba(111, 214, 255, 0.6); }
 #token-hud .palette.swm-poses img.swm-pose.active { opacity: 1; border-color: #6fd6ff; box-shadow: 0 0 8px rgba(111, 214, 255, 0.55); }
+
+/* ------------------------------------------------------------------ */
+/*  Подписи линейки и пути токена                                      */
+/*  Foundry увеличивает их вместе с клеткой сцены (--ui-scale = клетка  */
+/*  / 100 px). У боевых карт клетка 200 px, подписи выходили вдвое      */
+/*  крупнее; возвращаем их к размеру как при клетке 100 px.             */
+/* ------------------------------------------------------------------ */
+body.swm-theme #measurement .waypoint-label {
+  transform: scale(calc(var(--ui-scale) * 0.5)) translate(var(--transformX), var(--transformY));
+}

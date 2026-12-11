@@ -79,7 +79,8 @@ function injectRegion(app, html) {
     hint: "Swm-core: внутри региона звук и эффекты оружия считаются для этой среды. В вакууме чужие выстрелы не слышны.",
     control: select(`flags.${MODULE_ID}.env`, value, { inherit: true })
   });
-  const tab = root.querySelector('[data-tab="identity"]') ?? root.querySelector("form") ?? root;
+  // .tab — сам раздел; кнопка вкладки в навигации тоже несёт data-tab, но без класса tab
+  const tab = root.querySelector('.tab[data-tab="identity"]') ?? root.querySelector("form") ?? root;
   const anchor = tab.querySelector(".form-group:last-of-type");
   if (anchor) anchor.after(el); else tab.prepend(el);
 }
@@ -90,13 +91,17 @@ function injectScene(app, html) {
   if (!root || root.querySelector(".swm-env")) return;
   const doc = app.document;
   const el = group({
-    label: "Среда по умолчанию",
-    hint: "Swm-core: воздух внутри кораблей и станций, вакуум снаружи. Отдельные места можно переопределить регионами.",
+    label: "По умолчанию",
+    hint: "Воздух внутри кораблей и станций, вакуум снаружи. Отдельные места можно переопределить регионами.",
     control: select(`flags.${MODULE_ID}.env`, sceneEnv(doc), { inherit: false })
   });
-  const tab = root.querySelector('[data-tab="ambience"]') ?? root.querySelector('[data-tab="basics"]') ?? root.querySelector("form") ?? root;
-  const anchor = tab.querySelector(".form-group:last-of-type");
-  if (anchor) anchor.after(el); else tab.prepend(el);
+  // Отдельный блок в конце вкладки «Основное». Искать раздел (.tab), а не кнопку вкладки:
+  // у кнопки в навигации тот же data-tab, и поле раньше попадало прямо в неё.
+  const block = document.createElement("fieldset");
+  block.innerHTML = "<legend>Среда (swm-core)</legend>";
+  block.append(el);
+  const tab = root.querySelector('.tab[data-tab="basics"]') ?? root.querySelector("form") ?? root;
+  tab.append(block);
 }
 
 export function registerEnvHooks(on) {
